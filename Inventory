@@ -1,0 +1,428 @@
+--==================================================
+-- ANDZ HUB | CUSTOM INVENTORY V7
+-- SQUARE HOTBAR | NO OUTLINE | ROBLOX TOOL TRANSPARENCY
+--==================================================
+
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local GUI_NAME = "AnDzCustomInventoryV6"
+
+local WHITE = Color3.fromRGB(255,255,255)
+local SLOT_TRANSPARENCY = 0.5   -- giống ô tool mặc định của Roblox
+local SELECTED_TRANSPARENCY = 0.2
+
+local SLOT_SIZE = 56
+local GAP = 4
+local MAX_SLOTS = 7
+
+local old = PlayerGui:FindFirstChild(GUI_NAME)
+if old then old:Destroy() end
+
+-- HIDE DEFAULT BACKPACK
+local function hideBackpack()
+    for _ = 1, 20 do
+        local ok = pcall(function()
+            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+        end)
+        if ok then break end
+        task.wait(.1)
+    end
+end
+task.spawn(hideBackpack)
+
+-- GUI
+local Gui = Instance.new("ScreenGui")
+Gui.Name = GUI_NAME
+Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = true
+Gui.DisplayOrder = 999
+Gui.Parent = PlayerGui
+
+-- HOTBAR (khung nền trong suốt hoàn toàn, không viền)
+local Hotbar = Instance.new("Frame")
+Hotbar.Name = "Hotbar"
+Hotbar.AnchorPoint = Vector2.new(.5, 1)
+Hotbar.Position = UDim2.new(.5, 0, 1, -5)
+Hotbar.Size = UDim2.fromOffset(100, 68)
+Hotbar.BackgroundTransparency = 1
+Hotbar.BorderSizePixel = 0
+Hotbar.Parent = Gui
+
+-- SORT
+local SortButton = Instance.new("TextButton")
+SortButton.Size = UDim2.fromOffset(42, 56)
+SortButton.Position = UDim2.fromOffset(5, 6)
+SortButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+SortButton.BackgroundTransparency = SLOT_TRANSPARENCY
+SortButton.BorderSizePixel = 0
+SortButton.Text = "↔"
+SortButton.TextColor3 = WHITE
+SortButton.TextSize = 24
+SortButton.Font = Enum.Font.GothamBold
+SortButton.Parent = Hotbar
+
+-- SLOTS
+local SlotsFrame = Instance.new("Frame")
+SlotsFrame.BackgroundTransparency = 1
+SlotsFrame.Parent = Hotbar
+
+-- BAG
+local BagButton = Instance.new("TextButton")
+BagButton.AnchorPoint = Vector2.new(1, 0)
+BagButton.Position = UDim2.new(1, -5, 0, 6)
+BagButton.Size = UDim2.fromOffset(42, 56)
+BagButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+BagButton.BackgroundTransparency = SLOT_TRANSPARENCY
+BagButton.BorderSizePixel = 0
+BagButton.Text = "▣"
+BagButton.TextColor3 = WHITE
+BagButton.TextSize = 23
+BagButton.Font = Enum.Font.GothamBold
+BagButton.Parent = Hotbar
+
+-- BACKPACK WINDOW
+local Window = Instance.new("Frame")
+Window.Name = "BackpackWindow"
+Window.Size = UDim2.fromOffset(330, 350)
+Window.AnchorPoint = Vector2.new(.5, .5)
+Window.Position = UDim2.fromScale(.5, .48)
+Window.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Window.BackgroundTransparency = 0.45
+Window.BorderSizePixel = 0
+Window.Visible = false
+Window.Parent = Gui
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -45, 0, 38)
+Title.Position = UDim2.fromOffset(12, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "BACKPACK"
+Title.TextColor3 = WHITE
+Title.TextSize = 16
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Window
+
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(32, 30)
+Close.Position = UDim2.new(1, -38, 0, 4)
+Close.Text = "X"
+Close.TextColor3 = WHITE
+Close.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Close.BackgroundTransparency = SLOT_TRANSPARENCY
+Close.BorderSizePixel = 0
+Close.Parent = Window
+
+local Count = Instance.new("TextLabel")
+Count.Size = UDim2.new(1, -20, 0, 22)
+Count.Position = UDim2.fromOffset(10, 38)
+Count.BackgroundTransparency = 1
+Count.TextColor3 = WHITE
+Count.Font = Enum.Font.Gotham
+Count.TextSize = 12
+Count.TextXAlignment = Enum.TextXAlignment.Left
+Count.Parent = Window
+
+local SortInfo = Instance.new("TextLabel")
+SortInfo.Size = UDim2.new(1, -20, 0, 25)
+SortInfo.Position = UDim2.fromOffset(10, 62)
+SortInfo.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+SortInfo.BackgroundTransparency = SLOT_TRANSPARENCY
+SortInfo.BorderSizePixel = 0
+SortInfo.Text = "SORT: OFF"
+SortInfo.TextColor3 = WHITE
+SortInfo.Font = Enum.Font.GothamBold
+SortInfo.TextSize = 11
+SortInfo.Parent = Window
+
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, -20, 1, -140)
+Scroll.Position = UDim2.fromOffset(10, 94)
+Scroll.BackgroundTransparency = 1
+Scroll.BorderSizePixel = 0
+Scroll.ScrollBarThickness = 4
+Scroll.ScrollBarImageColor3 = WHITE
+Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Scroll.CanvasSize = UDim2.new()
+Scroll.Parent = Window
+
+local Grid = Instance.new("UIGridLayout")
+Grid.CellSize = UDim2.fromOffset(60, 60)
+Grid.CellPadding = UDim2.fromOffset(5, 5)
+Grid.Parent = Scroll
+
+local Unequip = Instance.new("TextButton")
+Unequip.Size = UDim2.new(1, -20, 0, 32)
+Unequip.Position = UDim2.new(0, 10, 1, -38)
+Unequip.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Unequip.BackgroundTransparency = SLOT_TRANSPARENCY
+Unequip.BorderSizePixel = 0
+Unequip.Text = "UNEQUIP ALL"
+Unequip.TextColor3 = WHITE
+Unequip.Font = Enum.Font.GothamBold
+Unequip.TextSize = 12
+Unequip.Parent = Window
+
+-- DATA
+local order = {}
+local sorting = false
+local selectedTool = nil
+local refreshing = false
+local slotWidth = SLOT_SIZE
+local refresh
+
+local function getTools()
+    local result = {}
+    local backpack = Player:FindFirstChild("Backpack")
+    local character = Player.Character
+
+    if backpack then
+        for _, v in ipairs(backpack:GetChildren()) do
+            if v:IsA("Tool") then table.insert(result, v) end
+        end
+    end
+    if character then
+        for _, v in ipairs(character:GetChildren()) do
+            if v:IsA("Tool") then table.insert(result, v) end
+        end
+    end
+    return result
+end
+
+local function updateOrder(tools)
+    local new = {}
+    for _, v in ipairs(order) do
+        if table.find(tools, v) then table.insert(new, v) end
+    end
+    for _, v in ipairs(tools) do
+        if not table.find(new, v) then table.insert(new, v) end
+    end
+    order = new
+end
+
+local function clear(container)
+    for _, v in ipairs(container:GetChildren()) do
+        if v:IsA("TextButton") then v:Destroy() end
+    end
+end
+
+local function equip(tool)
+    local character = Player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or not tool.Parent then return end
+    if tool.Parent == character then
+        humanoid:UnequipTools()
+    else
+        humanoid:EquipTool(tool)
+    end
+end
+
+local function calculateSlotWidth()
+    local camera = workspace.CurrentCamera
+    local screenWidth = camera and camera.ViewportSize.X or 420
+    local width = SLOT_SIZE
+    local visible = math.min(#order, MAX_SLOTS)
+    local total = visible * width + math.max(visible - 1, 0) * GAP + 104
+
+    if total > screenWidth - 8 then
+        width = math.clamp(math.floor((screenWidth - 112) / 7), 38, 56)
+    end
+    slotWidth = width
+
+    local slotsWidth = visible * width + math.max(visible - 1, 0) * GAP
+    Hotbar.Size = UDim2.fromOffset(math.min(slotsWidth + 104, screenWidth - 8), 68)
+    SlotsFrame.Position = UDim2.fromOffset(52, 6)
+    SlotsFrame.Size = UDim2.new(1, -104, 1, -12)
+end
+
+local function swapTools(a, b)
+    if not a or not b or a == b then return end
+    local ia = table.find(order, a)
+    local ib = table.find(order, b)
+    if ia and ib then
+        order[ia], order[ib] = order[ib], order[ia]
+    end
+    selectedTool = nil
+    refresh()
+end
+
+local function makeItem(tool, index, isHotbar)
+    local button = Instance.new("TextButton")
+    button.Name = "Item_" .. index
+    button.Size = isHotbar and UDim2.fromOffset(slotWidth, slotWidth) or UDim2.fromOffset(60, 60)
+    button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    button.BackgroundTransparency = SLOT_TRANSPARENCY
+    button.BorderSizePixel = 0
+    button.Text = ""
+    button.Parent = isHotbar and SlotsFrame or Scroll
+
+    if isHotbar then
+        button.Position = UDim2.fromOffset((index - 1) * (slotWidth + GAP), 0)
+    end
+
+    local image = Instance.new("ImageLabel")
+    image.BackgroundTransparency = 1
+    image.Size = UDim2.new(.8, 0, .68, 0)
+    image.AnchorPoint = Vector2.new(.5, 0)
+    image.Position = UDim2.new(.5, 0, 0, 2)
+    image.Image = tool.TextureId or ""
+    image.ScaleType = Enum.ScaleType.Fit
+    image.Parent = button
+
+    local name = Instance.new("TextLabel")
+    name.BackgroundTransparency = 1
+    name.Size = UDim2.new(1, -2, 0, 15)
+    name.Position = UDim2.new(0, 1, 1, -16)
+    name.Text = tool.Name
+    name.TextColor3 = WHITE
+    name.Font = Enum.Font.Gotham
+    name.TextSize = isHotbar and 9 or 10
+    name.TextWrapped = true
+    name.TextTruncate = Enum.TextTruncate.AtEnd
+    name.Parent = button
+
+    local number = Instance.new("TextLabel")
+    number.BackgroundTransparency = 1
+    number.Size = UDim2.fromOffset(15, 14)
+    number.Position = UDim2.fromOffset(2, 1)
+    number.Text = tostring(index)
+    number.TextColor3 = WHITE
+    number.TextSize = 9
+    number.Font = Enum.Font.GothamBold
+    number.Parent = button
+
+    -- trạng thái chọn
+    if tool.Parent == Player.Character then
+        button.BackgroundTransparency = SELECTED_TRANSPARENCY
+    end
+    if selectedTool == tool then
+        button.BackgroundTransparency = SELECTED_TRANSPARENCY
+    end
+
+    button.MouseButton1Click:Connect(function()
+        if sorting then
+            if not selectedTool then
+                selectedTool = tool
+                refresh()
+            else
+                swapTools(selectedTool, tool)
+            end
+        else
+            equip(tool)
+            task.defer(refresh)
+        end
+    end)
+end
+
+refresh = function()
+    if refreshing then return end
+    refreshing = true
+
+    local tools = getTools()
+    updateOrder(tools)
+
+    if selectedTool and not table.find(order, selectedTool) then
+        selectedTool = nil
+    end
+
+    calculateSlotWidth()
+    clear(SlotsFrame)
+    clear(Scroll)
+
+    Count.Text = "TOTAL ITEMS: " .. #order
+
+    for i = 1, math.min(#order, MAX_SLOTS) do
+        makeItem(order[i], i, true)
+    end
+    for i = MAX_SLOTS + 1, #order do
+        makeItem(order[i], i, false)
+    end
+
+    Scroll.CanvasSize = UDim2.fromOffset(0, Grid.AbsoluteContentSize.Y + 8)
+
+    BagButton.Text = "▣ " .. math.max(0, #order - MAX_SLOTS)
+    SortButton.BackgroundTransparency = sorting and SELECTED_TRANSPARENCY or SLOT_TRANSPARENCY
+    SortInfo.Text = sorting and
+        (selectedTool and ("SELECTED: " .. selectedTool.Name) or "SORT: SELECT TWO ITEMS")
+        or "SORT: OFF"
+
+    refreshing = false
+end
+
+-- BUTTONS
+SortButton.MouseButton1Click:Connect(function()
+    sorting = not sorting
+    selectedTool = nil
+    refresh()
+end)
+
+BagButton.MouseButton1Click:Connect(function()
+    Window.Visible = not Window.Visible
+    refresh()
+end)
+
+Close.MouseButton1Click:Connect(function()
+    Window.Visible = false
+end)
+
+Unequip.MouseButton1Click:Connect(function()
+    local character = Player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid:UnequipTools()
+        task.defer(refresh)
+    end
+end)
+
+-- WATCHERS
+local connections = {}
+local function disconnectWatchers()
+    for _, c in ipairs(connections) do c:Disconnect() end
+    table.clear(connections)
+end
+local function watch(container)
+    if not container then return end
+    table.insert(connections, container.ChildAdded:Connect(function() task.defer(refresh) end))
+    table.insert(connections, container.ChildRemoved:Connect(function() task.defer(refresh) end))
+end
+
+local function setupCharacter(character)
+    disconnectWatchers()
+    selectedTool = nil
+    local backpack = Player:WaitForChild("Backpack", 10)
+    watch(character)
+    if backpack then watch(backpack) end
+    task.wait(.5)
+    hideBackpack()
+    refresh()
+end
+
+Player.CharacterAdded:Connect(setupCharacter)
+Player.CharacterRemoving:Connect(function() selectedTool = nil end)
+if Player.Character then task.spawn(setupCharacter, Player.Character) end
+
+-- RESIZE
+local function resize()
+    calculateSlotWidth()
+    task.defer(refresh)
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    local camera = workspace.CurrentCamera
+    if camera then
+        camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+        resize()
+    end
+end)
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+end
+
+refresh()
+
+--==================================================
+-- ANDZ HUB | CUSTOM INVENTORY V7 - COMPLETE
+--==================================================
